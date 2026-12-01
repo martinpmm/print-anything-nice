@@ -1,0 +1,344 @@
+// PDFtoPrint — the editable print view.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const docId = params.get('id');
+  const KEY = 'doc:' + docId;
+  const SCALES = [0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
+
+  const content = $('content');
+  const titleEl = $('doc-title');
+  const bylineEl = $('doc-byline');
+  const hoverBox = $('hover-box');
+  const removeBtn = $('remove-btn');
+  const toast = $('toast');
+
+  const settings = { scale: 1, showImages: true, showSource: true };
+  let doc = null;
+  let undoStack = [];
+  let target = null;
+  let saveTimer = 0;
+  let toastTimer = 0;
+
+  const store = chrome.storage;
+
+  init();
+
+  async function init() {
+    Object.assign(settings, await store.sync.get(settings));
+    applySettings();
+
+    const err = params.get('error');
+    if (err) return fatal(err);
+
+    doc = (await store.local.get(KEY))[KEY];
+    if (!doc) {
+      return fatal('This cleaned copy is no longer available. Go back to the original page and click the PDFtoPrint button again.');
+    }
+    render();
+    wire();
+  }
+
+  // ---------- rendering ----------
+
+  function render() {
+    const ed = doc.edited || {};
+    document.documentElement.lang = doc.lang || 'en';
+    content.dir = doc.dir || '';
+
+    $('doc-site').textContent = doc.siteName || '';
+    const url = $('doc-url');
+    url.textContent = doc.url || '';
+    url.href = /^https?:/i.test(doc.url || '') ? doc.url : '#';
+
+    const title = ed.title ?? doc.title ?? '';
+    titleEl.textContent = title;
+    document.title = title || 'PDFtoPrint';
+    bylineEl.textContent = ed.byline ?? (doc.byline ? 'By ' + doc.byline : '');
+
+    const dates = [];
+    const pub = formatDate(doc.published);
+    if (pub) dates.push('Published ' + pub);
+    dates.push('Printed ' + formatDate(new Date().toISOString()));
+    $('doc-dates').textContent = dates.join(' · ');
+
+    content.replaceChildren(sanitize(ed.html ?? doc.html ?? ''));
+
+    const notice = $('notice');
+    if (doc.lowConfidence && !ed.html) {
+      notice.textContent = "This page didn't look like a typical article, so the cleanup may have kept too much or too little. Hover over anything you don't want and click × to remove it.";
+      notice.hidden = false;
+    } else {
+      notice.hidden = true;
+    }
+  }
+
+  function formatDate(s) {
+    if (!s) return '';
+    const d = new Date(s);
+    if (isNaN(d)) return String(s).slice(0, 40);
+    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  // Defence in depth: the extractor already cleaned this, but never trust
+  // page-derived HTML.
+  function sanitize(html) {
+    const d = new DOMParser().parseFromString(html, 'text/html');
+    d.querySelectorAll('script,style,link,meta,base,object,embed,applet,form,input,button,textarea,select,frame,frameset,noscript,template')
+      .forEach((el) => el.remove());
+    for (const f of d.querySelectorAll('iframe')) {
+      if (!PrintCleanShared.isChartEmbed(f.getAttribute('src') || '')) { f.remove(); continue; }
+      f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
+      f.setAttribute('loading', 'eager');
+      f.setAttribute('referrerpolicy', 'no-referrer-when-downgrade');
+    }
+    for (const el of d.body.querySelectorAll('*')) {
+      for (const a of [...el.attributes]) {
+        const n = a.name.toLowerCase();
+        const v = a.value.trim();
+        if (n.startsWith('on')) el.removeAttribute(a.name);
+        else if (/^(href|src|xlink:href|action|formaction|poster)$/.test(n) && /^(javascript|vbscript|data:text)/i.test(v)) el.removeAttribute(a.name);
+      }
+    }
+    for (const a of d.body.querySelectorAll('a[href]')) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    const frag = document.createDocumentFragment();
+    for (const n of [...d.body.childNodes]) frag.appendChild(document.adoptNode(n));
+    return frag;
+  }
+
+  function fatal(msg) {
+    $('doc-header').hidden = true;
+    const n = $('notice');
+    n.textContent = msg;
+    n.className = 'fatal';
+    n.hidden = false;
+    document.querySelectorAll('#toolbar button, #toolbar input').forEach((el) => (el.disabled = true));
+    document.title = 'PDFtoPrint';
+  }
+
+  // ---------- settings ----------
+
+  function applySettings() {
+    document.documentElement.style.setProperty('--scale', settings.scale);
+    $('size-label').textContent = Math.round(settings.scale * 100) + '%';
+    document.body.classList.toggle('no-images', !settings.showImages);
+    document.body.classList.toggle('no-source', !settings.showSource);
+    $('opt-images').checked = settings.showImages;
+    $('opt-source').checked = settings.showSource;
+    $('btn-smaller').disabled = settings.scale <= SCALES[0];
+    $('btn-larger').disabled = settings.scale >= SCALES[SCALES.length - 1];
+  }
+
+  function setSetting(k, v) {
+    settings[k] = v;
+    applySettings();
+    store.sync.set({ [k]: v });
+    hideHover();
+  }
+
+  function stepScale(dir) {
+    let i = SCALES.findIndex((s) => Math.abs(s - settings.scale) < 0.001);
+    if (i < 0) i = SCALES.indexOf(1);
+    i = Math.max(0, Math.min(SCALES.length - 1, i + dir));
+    setSetting('scale', SCALES[i]);
+  }
+
+  // ---------- wiring ----------
+
+  function wire() {
+    $('btn-print').addEventListener('click', printNow);
+    $('btn-smaller').addEventListener('click', () => stepScale(-1));
+    $('btn-larger').addEventListener('click', () => stepScale(1));
+    $('opt-images').addEventListener('change', (e) => setSetting('showImages', e.target.checked));
+    $('opt-source').addEventListener('change', (e) => setSetting('showSource', e.target.checked));
+    $('opt-edit').addEventListener('change', (e) => setEditing(e.target.checked));
+    $('btn-undo').addEventListener('click', undo);
+    $('btn-reset').addEventListener('click', reset);
+    $('toast-undo').addEventListener('click', undo);
+
+    removeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (target) removeBlock(target);
+    });
+
+    document.addEventListener('mousemove', onMouseMove, { passive: true });
+    document.addEventListener('scroll', () => target && positionHover(target), { passive: true });
+    window.addEventListener('resize', () => target && positionHover(target));
+    document.addEventListener('keydown', onKey);
+
+    for (const el of [content, titleEl, bylineEl]) el.addEventListener('input', scheduleSave);
+
+    // Let chart embeds (Datawrapper, Flourish) tell us their real height.
+    window.addEventListener('message', onEmbedMessage);
+  }
+
+  async function printNow() {
+    hideHover();
+    const pending = [...content.querySelectorAll('img')].filter((i) => !i.complete);
+    if (pending.length) {
+      await Promise.race([
+        Promise.all(pending.map((i) => new Promise((r) => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))),
+        new Promise((r) => setTimeout(r, 4000)),
+      ]);
+    }
+    window.print();
+  }
+
+  function setEditing(on) {
+    document.body.classList.toggle('editing', on);
+    for (const el of [content, titleEl, bylineEl]) {
+      if (on) el.setAttribute('contenteditable', 'true');
+      else el.removeAttribute('contenteditable');
+    }
+    if (on) content.focus();
+  }
+
+  function isTyping(el) {
+    return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  }
+
+  function onKey(e) {
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && !e.shiftKey && e.key.toLowerCase() === 'z' && !isTyping(e.target) && undoStack.length) {
+      e.preventDefault();
+      undo();
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && target && !isTyping(e.target)) {
+      e.preventDefault();
+      removeBlock(target);
+    } else if (e.key === 'Escape') {
+      hideHover();
+    } else if (mod && e.key.toLowerCase() === 'p') {
+      hideHover();
+    }
+  }
+
+  // ---------- hover-to-remove ----------
+
+  const BLOCKS = 'p,figure,img,svg,canvas,iframe,table,ul,ol,dl,blockquote,pre,h1,h2,h3,h4,h5,h6,hr,li,div,section,header,figcaption,aside,details';
+  const CONTAINERISH = /^(DIV|SECTION|HEADER|ASIDE|DETAILS)$/;
+  const VIS = 'img,svg,canvas,iframe,table';
+
+  function pickTarget(el) {
+    if (!el || !content.contains(el) || el === content) return null;
+    let t = el.closest('figure') || el.closest(BLOCKS);
+    if (!t || !content.contains(t) || t === content) return null;
+
+    // A big wrapper (the pointer is in the gap between paragraphs): don't
+    // offer to delete the whole section.
+    if (CONTAINERISH.test(t.tagName)) {
+      const hasBlocks = t.querySelector('p,h1,h2,h3,h4,h5,h6,ul,ol,table,blockquote,pre,figure,section,div');
+      const smallVisual = t.querySelector(VIS) && t.textContent.trim().length < 400;
+      if (hasBlocks && !smallVisual) return null;
+    }
+
+    // Climb out of wrappers that hold only this one thing, so removing a
+    // picture also removes its frame and caption box.
+    while (t.parentElement && t.parentElement !== content &&
+           t.parentElement.children.length === 1 && !ownText(t.parentElement)) {
+      t = t.parentElement;
+    }
+    return t;
+  }
+
+  function ownText(el) {
+    for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
+    return false;
+  }
+
+  function onMouseMove(e) {
+    if (e.target === removeBtn) return;
+    const t = pickTarget(e.target.nodeType === 1 ? e.target : e.target.parentElement);
+    if (t === target) return;
+    if (!t) return hideHover();
+    target = t;
+    positionHover(t);
+  }
+
+  function positionHover(t) {
+    if (!t.isConnected) return hideHover();
+    const r = t.getBoundingClientRect();
+    if (!r.width && !r.height) return hideHover();
+    const x = r.left + scrollX, y = r.top + scrollY;
+    Object.assign(hoverBox.style, { left: x - 4 + 'px', top: y - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
+    hoverBox.hidden = false;
+    const bx = Math.min(x + r.width - 10, document.documentElement.clientWidth + scrollX - 36);
+    const by = Math.max(y - 14, scrollY + ($('toolbar').offsetHeight || 0) + 4);
+    Object.assign(removeBtn.style, { left: bx + 'px', top: by + 'px' });
+    removeBtn.hidden = false;
+  }
+
+  function hideHover() {
+    target = null;
+    hoverBox.hidden = true;
+    removeBtn.hidden = true;
+  }
+
+  function removeBlock(el) {
+    undoStack.push({ node: el, parent: el.parentNode, next: el.nextSibling });
+    el.remove();
+    hideHover();
+    $('btn-undo').disabled = false;
+    showToast('Removed.');
+    scheduleSave();
+  }
+
+  function undo() {
+    const last = undoStack.pop();
+    if (!last) return;
+    const { node, parent, next } = last;
+    if (next && next.parentNode === parent) parent.insertBefore(node, next);
+    else parent.appendChild(node);
+    $('btn-undo').disabled = undoStack.length === 0;
+    if (undoStack.length) showToast('Restored.'); else hideToast();
+    node.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    scheduleSave();
+  }
+
+  function showToast(msg) {
+    $('toast-msg').textContent = msg;
+    $('toast-undo').hidden = undoStack.length === 0;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+  function hideToast() { toast.hidden = true; }
+
+  async function reset() {
+    const changed = undoStack.length || doc.edited;
+    if (changed && !confirm('Go back to the page as it was first cleaned? Your removals and text edits will be lost.')) return;
+    delete doc.edited;
+    undoStack = [];
+    $('btn-undo').disabled = true;
+    hideToast();
+    hideHover();
+    render();
+    await store.local.set({ [KEY]: doc });
+  }
+
+  // Keep removals and edits if the tab is reloaded.
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      doc.edited = { html: content.innerHTML, title: titleEl.textContent, byline: bylineEl.textContent };
+      document.title = titleEl.textContent || 'PDFtoPrint';
+      store.local.set({ [KEY]: doc });
+    }, 400);
+  }
+
+  function onEmbedMessage(e) {
+    const frame = [...content.querySelectorAll('iframe')].find((f) => f.contentWindow === e.source);
+    if (!frame) return;
+    let d = e.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return; } }
+    if (!d || typeof d !== 'object') return;
+    let h = 0;
+    if (d['datawrapper-height']) h = Object.values(d['datawrapper-height'])[0];
+    else if (d.sender === 'Flourish' && d.method === 'resize') h = d.height;
+    else if (typeof d.height === 'number' && /height|resize/i.test(d.type || d.event || d.method || '')) h = d.height;
+    h = parseInt(h, 10);
+    if (h > 50 && h < 5000) frame.style.height = h + 'px';
+  }
+})();

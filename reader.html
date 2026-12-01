@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDFtoPrint</title>
+  <link rel="stylesheet" href="reader.css">
+</head>
+<body>
+  <div id="toolbar" class="no-print" role="toolbar" aria-label="Print options">
+    <div class="tb-row">
+      <button id="btn-print" class="primary" type="button" title="Print or save as PDF (Cmd/Ctrl+P)">Print / Save PDF</button>
+
+      <div class="tb-group" role="group" aria-label="Text size">
+        <button id="btn-smaller" type="button" title="Smaller text" aria-label="Smaller text">A&minus;</button>
+        <span id="size-label" aria-live="polite">100%</span>
+        <button id="btn-larger" type="button" title="Larger text" aria-label="Larger text">A+</button>
+      </div>
+
+      <label class="toggle" title="Show or hide all pictures and charts">
+        <input type="checkbox" id="opt-images" checked> Images
+      </label>
+      <label class="toggle" title="Print the website, link and dates at the top">
+        <input type="checkbox" id="opt-source" checked> Source &amp; date
+      </label>
+      <label class="toggle" title="Click into the text to type, fix or delete words">
+        <input type="checkbox" id="opt-edit"> Edit text
+      </label>
+
+      <span class="tb-spacer"></span>
+
+      <button id="btn-undo" type="button" disabled title="Undo last removal (Cmd/Ctrl+Z)">Undo</button>
+      <button id="btn-reset" type="button" title="Go back to the page as it was first cleaned">Reset</button>
+    </div>
+    <p class="tb-hint">Hover over any paragraph, picture or chart and click <b>×</b> to remove it.</p>
+  </div>
+
+  <main id="page">
+    <div id="notice" class="no-print" hidden></div>
+    <header id="doc-header">
+      <div id="doc-source" class="source">
+        <span id="doc-site"></span>
+        <a id="doc-url" href="#"></a>
+      </div>
+      <h1 id="doc-title"></h1>
+      <p id="doc-byline"></p>
+      <p id="doc-dates" class="source"></p>
+    </header>
+    <article id="content"></article>
+  </main>
+
+  <div id="hover-box" class="no-print" hidden></div>
+  <button id="remove-btn" class="no-print" type="button" hidden title="Remove this (Delete)" aria-label="Remove this block">×</button>
+  <div id="toast" class="no-print" role="status" hidden>
+    <span id="toast-msg">Removed.</span>
+    <button id="toast-undo" type="button">Undo</button>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="reader.js"></script>
+</body>
+</html>

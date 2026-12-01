@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Global Solar Capacity Doubled in Three Years | The Daily Planet</title>
+<meta property="og:title" content="Global Solar Capacity Doubled in Three Years">
+<meta property="og:site_name" content="The Daily Planet">
+<meta name="author" content="Jane Rivera">
+<meta property="article:published_time" content="2026-11-20T09:00:00Z">
+<style>
+ body{font-family:sans-serif;margin:0}
+ .site-header{display:flex;gap:20px;padding:10px;background:#222;color:#fff}
+ .site-header a{color:#fff}
+ .layout{display:flex}
+ .chart .bar{fill:#e4572e}
+ .chart .axis text{fill:#555;font-size:12px}
+ .chart .label{font-weight:bold}
+ .cookie{position:fixed;bottom:0;left:0;right:0;background:#000;color:#fff;padding:20px}
+ .sr{display:none}
+ .sticky-share{position:sticky;top:0}
+</style></head><body>
+<header class="site-header"><svg width="120" height="30"><rect width="120" height="30" fill="#fc0"/></svg>
+ <nav><a href="/">Home</a><a href="/world">World</a><a href="/climate">Climate</a><a href="/tech">Tech</a></nav></header>
+<div class="cookie" id="cookie-banner">We use cookies to improve your experience. <button>Accept all</button></div>
+<div class="layout">
+<main class="main-col">
+ <article class="story">
+  <header class="story-header">
+   <h1>Global Solar Capacity Doubled in Three Years</h1>
+   <p class="dek">New data shows installations accelerating across every continent, led by China, India and the EU.</p>
+   <div class="byline">By Jane Rivera · Nov 20, 2026</div>
+   <div class="share-bar sticky-share"><a href="#">Facebook</a> <a href="#">X</a> <a href="#">Email</a> <a href="#">Copy link</a></div>
+  </header>
+  <figure class="hero"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="photo.png" alt="Solar farm" width="800" height="450"><figcaption>A solar farm in Rajasthan. Photo: Example Agency</figcaption></figure>
+  <div class="article-body">
+   <p>Solar power has become the fastest-growing source of electricity in history, with global installed capacity more than doubling between 2023 and 2026, according to figures released on Thursday by the International Energy Observatory.</p>
+   <p>The surge was driven by falling panel prices, which dropped by nearly half over the same period, and by new policies in China, India, the European Union and the United States that made rooftop and utility-scale projects cheaper to finance.</p>
+   <div class="ad-slot"><p class="ad-label">Advertisement</p><img src="ad.png" width="300" height="250"></div>
+   <h2>Where the growth came from</h2>
+   <p>China alone accounted for more than half of all new installations, adding more panels in 2025 than the rest of the world combined. India, Brazil and South Africa also posted record years, while growth in Europe slowed slightly from its 2023 peak.</p>
+   <figure class="chart-figure">
+    <svg class="chart" width="600" height="300" viewBox="0 0 600 300">
+     <g class="axis"><text x="60" y="290">2023</text><text x="200" y="290">2024</text><text x="340" y="290">2025</text><text x="480" y="290">2026</text></g>
+     <rect class="bar" x="50" y="180" width="80" height="90"/><rect class="bar" x="190" y="140" width="80" height="130"/>
+     <rect class="bar" x="330" y="90" width="80" height="180"/><rect class="bar" x="470" y="40" width="80" height="230"/>
+     <text class="label" x="60" y="170">1.4 TW</text><text class="label" x="480" y="30">2.9 TW</text>
+    </svg>
+    <figcaption>Installed solar capacity, terawatts. Source: International Energy Observatory.</figcaption>
+   </figure>
+   <p>Analysts cautioned that grid connections have not kept pace. In several countries, completed solar farms are waiting months or years to be connected, and curtailment — when operators are told to switch panels off because the grid cannot absorb the power — has risen sharply.</p>
+   <div class="newsletter-signup"><h3>Get the Climate Brief</h3><p>Our weekly newsletter, free in your inbox.</p><input type="email"><button>Sign up</button></div>
+   <h2>Prices by region</h2>
+   <table><thead><tr><th>Region</th><th>Price per watt (2023)</th><th>Price per watt (2026)</th></tr></thead>
+    <tbody><tr><td>China</td><td>$0.21</td><td>$0.11</td></tr><tr><td>India</td><td>$0.26</td><td>$0.15</td></tr><tr><td>EU</td><td>$0.34</td><td>$0.19</td></tr><tr><td>United States</td><td>$0.41</td><td>$0.24</td></tr></tbody></table>
+   <canvas id="cv" width="600" height="250" style="width:600px;height:250px"></canvas>
+   <p>Storage is the next bottleneck. Battery installations grew even faster than solar in percentage terms, but from a much smaller base, and most grids still rely on gas plants to cover evening demand after the sun goes down.</p>
+   <p class="sr">Opens in a new window</p>
+   <p>“The next three years will be about wires and batteries, not panels,” said one grid operator, who asked not to be named because they were not authorised to speak publicly.</p>
+  </div>
+  <footer class="story-footer"><div class="tags"><a href="/t/solar">Solar</a> <a href="/t/energy">Energy</a> <a href="/t/china">China</a></div></footer>
+ </article>
+ <section class="related-stories"><h3>More from Climate</h3>
+  <a href="/a1"><img src="thumb.png" width="200" height="120">Wind farms hit record output in the North Sea</a>
+  <a href="/a2"><img src="thumb.png" width="200" height="120">Why heat pumps are finally taking off</a>
+  <a href="/a3"><img src="thumb.png" width="200" height="120">The battery race, explained</a></section>
+ <div id="comments"><h3>Comments (312)</h3><p>Great article, thanks for writing this, really interesting stuff about panels.</p></div>
+</main>
+<aside class="sidebar"><h3>Most popular</h3><ol><li><a href="/p1">Celebrity buys island</a></li><li><a href="/p2">Ten tips for sleep</a></li></ol><img src="ad.png" width="300" height="250"></aside>
+</div>
+<footer class="site-footer"><a href="/about">About</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> © 2026 The Daily Planet</footer>
+<script>
+ const c=document.getElementById('cv').getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,600,250);
+ const v=[40,70,120,180];v.forEach((h,i)=>{c.fillStyle='#2e86ab';c.fillRect(60+i*130,230-h,80,h);});
+ c.fillStyle='#000';c.font='16px sans-serif';c.fillText('Battery storage, GWh (canvas chart)',150,24);
+</script>
+</body></html>

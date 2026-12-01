@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "PDFtoPrint",
+  "version": "1.0.0",
+  "description": "Turn any article into a clean, printable page: keeps the text, charts, tables and images, drops the ads, menus and clutter.",
+  "minimum_chrome_version": "110",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Clean this page for printing (Alt+Shift+P)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+P" },
+      "description": "Clean this page for printing"
+    }
+  }
+}
