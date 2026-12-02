@@ -1,4 +1,4 @@
-// Print Anything Nice — article extractor.
+// Read or Print Anything Nice — article extractor.
 // Injected into the page on demand. Finds the main article, keeps text,
 // headings, figures, charts (SVG, canvas, known chart embeds), tables and
 // images, and strips ads, navigation, share bars, popups and other clutter.

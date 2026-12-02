@@ -1,4 +1,4 @@
-# Contributing to Print Anything Nice
+# Contributing to Read or Print Anything Nice
 
 Thanks for helping! The most useful contributions are fixes for specific
 websites where the cleanup goes wrong.

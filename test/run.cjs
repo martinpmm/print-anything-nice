@@ -95,6 +95,44 @@ function check(name, ok, detail = '') {
     check('Images toggle hides pictures and charts', visible === 0, `visible=${visible}`);
     await reader.click('label:has(#opt-images)');
 
+    // Selecting several blocks.
+    const paras = () => reader.evaluate(() => document.querySelectorAll('#content p').length);
+    const selCount = () => reader.evaluate(() => (document.getElementById('select-bar').hidden ? '' : document.getElementById('sel-count').textContent));
+    const p = (i) => reader.locator('#content p').nth(i);
+    const P0 = await paras();
+
+    await p(0).click();
+    await p(1).click();
+    check('click selects blocks', (await selCount()) === '2 selected', await selCount());
+    await reader.keyboard.press('Delete');
+    check('Delete removes all selected blocks', (await paras()) === P0 - 2, `paras=${await paras()}`);
+    await reader.click('#btn-undo');
+    check('one Undo brings the whole batch back', (await paras()) === P0, `paras=${await paras()}`);
+
+    await p(0).click();
+    await p(3).click({ modifiers: ['Shift'] });
+    const ranged = parseInt(await selCount(), 10) || 0;
+    check('Shift-click selects everything in between', ranged >= 4, await selCount());
+    await reader.click('#sel-delete');
+    check('Delete button removes the range', (await paras()) === P0 - 4, `paras=${await paras()}`);
+    await reader.click('#btn-undo');
+    check('Undo restores the range', (await paras()) === P0, `paras=${await paras()}`);
+
+    await p(0).click();
+    await reader.keyboard.press('Escape');
+    check('Esc clears the selection', (await selCount()) === '' && (await reader.locator('#content .is-selected').count()) === 0);
+
+    // A saved copy never contains the selection highlight.
+    await p(0).click();
+    const pbox = await p(2).boundingBox();
+    await reader.mouse.move(pbox.x + 20, pbox.y + pbox.height / 2);
+    await reader.waitForTimeout(150);
+    await reader.click('#remove-btn');
+    await reader.waitForTimeout(700);
+    await reader.reload();
+    await reader.waitForTimeout(800);
+    check('selection highlight is not saved', (await reader.locator('#content .is-selected').count()) === 0 && (await paras()) === P0 - 1);
+
     await reader.screenshot({ path: path.join(OUT, 'fixture.png'), fullPage: true });
     await reader.pdf({ path: path.join(OUT, 'fixture.pdf'), format: 'A4', printBackground: true });
 

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Print Anything Nice",
+  "name": "Read or Print Anything Nice",
   "version": "1.0.0",
   "description": "Turn any article into a clean, printable page: keeps the text, charts, tables and images, drops the ads, menus and clutter.",
   "minimum_chrome_version": "110",

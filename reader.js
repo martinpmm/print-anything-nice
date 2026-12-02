@@ -1,4 +1,4 @@
-// Print Anything Nice — the editable print view.
+// Read or Print Anything Nice — the editable print view.
 (() => {
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
@@ -33,7 +33,7 @@
 
     doc = (await store.local.get(KEY))[KEY];
     if (!doc) {
-      return fatal('This cleaned copy is no longer available. Go back to the original page and click the Print Anything Nice button again.');
+      return fatal('This cleaned copy is no longer available. Go back to the original page and click the Read or Print Anything Nice button again.');
     }
     render();
     wire();
@@ -53,7 +53,7 @@
 
     const title = ed.title ?? doc.title ?? '';
     titleEl.textContent = title;
-    document.title = title || 'Print Anything Nice';
+    document.title = title || 'Read or Print Anything Nice';
     bylineEl.textContent = ed.byline ?? (doc.byline ? 'By ' + doc.byline : '');
 
     const dates = [];
@@ -116,7 +116,7 @@
     n.className = info ? 'fatal info' : 'fatal';
     n.hidden = false;
     document.querySelectorAll('#toolbar button, #toolbar input').forEach((el) => (el.disabled = true));
-    document.title = 'Print Anything Nice';
+    document.title = 'Read or Print Anything Nice';
   }
 
   // ---------- settings ----------
@@ -161,8 +161,19 @@
 
     removeBtn.addEventListener('click', (e) => {
       e.preventDefault();
-      if (target) removeBlock(target);
+      if (!target) return;
+      // × on a selected block deletes the whole selection.
+      if (selected.has(target) && selected.size > 1) removeSelected();
+      else removeBlocks([target]);
     });
+
+    content.addEventListener('click', onContentClick);
+    // Shift-click selects a range of blocks, so stop it from extending a text selection.
+    content.addEventListener('mousedown', (e) => {
+      if (e.shiftKey && !document.body.classList.contains('editing')) e.preventDefault();
+    });
+    $('sel-delete').addEventListener('click', removeSelected);
+    $('sel-clear').addEventListener('click', clearSelection);
 
     document.addEventListener('mousemove', onMouseMove, { passive: true });
     document.addEventListener('scroll', () => target && positionHover(target), { passive: true });
@@ -188,6 +199,7 @@
   }
 
   function setEditing(on) {
+    if (on) clearSelection();
     document.body.classList.toggle('editing', on);
     for (const el of [content, titleEl, bylineEl]) {
       if (on) el.setAttribute('contenteditable', 'true');
@@ -205,11 +217,13 @@
     if (mod && !e.shiftKey && e.key.toLowerCase() === 'z' && !isTyping(e.target) && undoStack.length) {
       e.preventDefault();
       undo();
-    } else if ((e.key === 'Delete' || e.key === 'Backspace') && target && !isTyping(e.target)) {
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && !isTyping(e.target) && (selected.size || target)) {
       e.preventDefault();
-      removeBlock(target);
+      if (selected.size) removeSelected();
+      else removeBlocks([target]);
     } else if (e.key === 'Escape') {
       hideHover();
+      clearSelection();
     } else if (mod && e.key.toLowerCase() === 'p') {
       hideHover();
     }
@@ -276,24 +290,116 @@
     removeBtn.hidden = true;
   }
 
-  function removeBlock(el) {
-    undoStack.push({ node: el, parent: el.parentNode, next: el.nextSibling });
-    el.remove();
+  // ---------- selecting several blocks ----------
+
+  const selected = new Set();
+  let anchor = null;
+
+  function onContentClick(e) {
+    if (document.body.classList.contains('editing')) return;
+    const link = e.target.closest && e.target.closest('a[href]');
+    if (link && (e.metaKey || e.ctrlKey)) return; // Cmd/Ctrl-click still opens links
+    const sel = window.getSelection();
+    if (e.shiftKey) sel?.removeAllRanges();
+    else if (sel && !sel.isCollapsed && content.contains(sel.anchorNode)) return; // user is selecting text
+    const t = pickTarget(e.target.nodeType === 1 ? e.target : e.target.parentElement);
+    if (!t) return;
+    e.preventDefault();
+    if (e.shiftKey && anchor && anchor.isConnected && anchor !== t) selectRange(anchor, t);
+    else toggleSelect(t);
+    anchor = t;
+    updateSelectBar();
+  }
+
+  function select(el) {
+    // A block inside an already-selected block is covered by it.
+    for (const s of selected) if (s !== el && s.contains(el)) return;
+    for (const s of [...selected]) if (el.contains(s)) unselect(s);
+    selected.add(el);
+    el.classList.add('is-selected');
+  }
+
+  function unselect(el) {
+    selected.delete(el);
+    el.classList.remove('is-selected');
+    if (!el.getAttribute('class')) el.removeAttribute('class');
+  }
+
+  function toggleSelect(el) {
+    const covering = [...selected].find((s) => s === el || s.contains(el));
+    if (covering) unselect(covering);
+    else select(el);
+  }
+
+  // Every removable block in reading order (outermost only).
+  function allBlocks() {
+    const found = new Set();
+    for (const el of content.querySelectorAll(BLOCKS)) {
+      const t = pickTarget(el);
+      if (t) found.add(t);
+    }
+    const list = [...found];
+    return list.filter((c) => !list.some((o) => o !== c && o.contains(c)));
+  }
+
+  function selectRange(a, b) {
+    const blocks = allBlocks();
+    const indexOf = (x) => blocks.findIndex((c) => c === x || c.contains(x) || x.contains(c));
+    let i = indexOf(a), j = indexOf(b);
+    if (i < 0 || j < 0) return toggleSelect(b);
+    if (i > j) [i, j] = [j, i];
+    for (const el of blocks.slice(i, j + 1)) select(el);
+  }
+
+  function clearSelection() {
+    for (const el of [...selected]) unselect(el);
+    anchor = null;
+    updateSelectBar();
+  }
+
+  function updateSelectBar() {
+    for (const el of [...selected]) if (!el.isConnected) selected.delete(el);
+    const n = selected.size;
+    $('sel-count').textContent = n === 1 ? '1 selected' : `${n} selected`;
+    $('select-bar').hidden = n === 0;
+    if (n) hideToast();
+  }
+
+  function removeSelected() {
+    const els = [...selected].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    clearSelection();
+    removeBlocks(els);
+  }
+
+  // ---------- removing and undo ----------
+
+  // One undo step per removal, however many blocks it took out.
+  function removeBlocks(els) {
+    if (!els.length) return;
+    const group = els.map((el) => ({ node: el, parent: el.parentNode, next: el.nextSibling }));
+    for (const el of els) {
+      if (selected.has(el)) unselect(el);
+      el.remove();
+    }
+    undoStack.push(group);
     hideHover();
+    updateSelectBar();
     $('btn-undo').disabled = false;
-    showToast('Removed.');
+    showToast(els.length === 1 ? 'Removed.' : `Removed ${els.length} blocks.`);
     scheduleSave();
   }
 
   function undo() {
-    const last = undoStack.pop();
-    if (!last) return;
-    const { node, parent, next } = last;
-    if (next && next.parentNode === parent) parent.insertBefore(node, next);
-    else parent.appendChild(node);
+    const group = undoStack.pop();
+    if (!group) return;
+    // Put back in reverse order so each block's "next sibling" is already there.
+    for (const { node, parent, next } of [...group].reverse()) {
+      if (next && next.parentNode === parent) parent.insertBefore(node, next);
+      else parent.appendChild(node);
+    }
     $('btn-undo').disabled = undoStack.length === 0;
     if (undoStack.length) showToast('Restored.'); else hideToast();
-    node.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    group[0].node.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     scheduleSave();
   }
 
@@ -311,6 +417,7 @@
     if (changed && !confirm('Go back to the page as it was first cleaned? Your removals and text edits will be lost.')) return;
     delete doc.edited;
     undoStack = [];
+    clearSelection();
     $('btn-undo').disabled = true;
     hideToast();
     hideHover();
@@ -322,8 +429,13 @@
   function scheduleSave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      doc.edited = { html: content.innerHTML, title: titleEl.textContent, byline: bylineEl.textContent };
-      document.title = titleEl.textContent || 'Print Anything Nice';
+      const copy = content.cloneNode(true);
+      for (const el of copy.querySelectorAll('.is-selected')) {
+        el.classList.remove('is-selected');
+        if (!el.getAttribute('class')) el.removeAttribute('class');
+      }
+      doc.edited = { html: copy.innerHTML, title: titleEl.textContent, byline: bylineEl.textContent };
+      document.title = titleEl.textContent || 'Read or Print Anything Nice';
       store.local.set({ [KEY]: doc });
     }, 400);
   }

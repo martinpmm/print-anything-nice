@@ -37,6 +37,15 @@ const shot = (name) => path.join(OUT, name + '.png');
     await reader.screenshot({ path: shot('remove') });
     await reader.mouse.move(5, 300);
 
+    // 3b. Several blocks selected, with the Delete bar.
+    await reader.locator('#content p').nth(2).click();
+    await reader.locator('#content h2').first().click();
+    await reader.locator('#content figure:has(svg)').first().click();
+    await reader.mouse.move(5, 300);
+    await reader.waitForTimeout(250);
+    await reader.screenshot({ path: shot('select') });
+    await reader.keyboard.press('Escape');
+
     // 4. What the printed page looks like (print styles, A4 width, page margins).
     await reader.evaluate(() => window.scrollTo(0, 0));
     await reader.emulateMedia({ media: 'print' });

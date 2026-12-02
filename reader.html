@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Print Anything Nice</title>
+  <title>Read or Print Anything Nice</title>
   <link rel="stylesheet" href="reader.css">
 </head>
 <body>
@@ -32,7 +32,7 @@
       <button id="btn-undo" type="button" disabled title="Undo last removal (Cmd/Ctrl+Z)">Undo</button>
       <button id="btn-reset" type="button" title="Go back to the page as it was first cleaned">Reset</button>
     </div>
-    <p class="tb-hint">Hover over any paragraph, picture or chart and click <b>×</b> to remove it.</p>
+    <p class="tb-hint">Hover over anything and click <b>×</b> to remove it. To remove several, click to select them (<b>Shift-click</b> selects everything in between), then press <b>Delete</b>.</p>
   </div>
 
   <main id="page">
@@ -51,6 +51,11 @@
 
   <div id="hover-box" class="no-print" hidden></div>
   <button id="remove-btn" class="no-print" type="button" hidden title="Remove this (Delete)" aria-label="Remove this block">×</button>
+  <div id="select-bar" class="no-print" role="status" hidden>
+    <span id="sel-count">0 selected</span>
+    <button id="sel-delete" type="button" class="danger" title="Delete the selected blocks (Delete key)">Delete</button>
+    <button id="sel-clear" type="button" title="Unselect everything (Esc)">Clear</button>
+  </div>
   <div id="toast" class="no-print" role="status" hidden>
     <span id="toast-msg">Removed.</span>
     <button id="toast-undo" type="button">Undo</button>

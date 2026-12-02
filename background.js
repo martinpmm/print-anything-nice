@@ -1,4 +1,4 @@
-// Print Anything Nice — service worker.
+// Read or Print Anything Nice — service worker.
 // Clicking the toolbar button (or Alt+Shift+P) extracts the article from the
 // current tab, stores it, and opens the editable print view in a new tab.
 
@@ -24,7 +24,7 @@ async function cleanTab(tab) {
     if (result.blocked === 'subscription') {
       // Paywalls are respected: nothing is extracted.
       badge('');
-      const msg = 'This page is showing a subscription or sign-in prompt, so Print Anything Nice left it as it is. ' +
+      const msg = 'This page is showing a subscription or sign-in prompt, so Read or Print Anything Nice left it as it is. ' +
         "It doesn't get around paywalls. If you have access, sign in or subscribe on the site, close any prompt, " +
         'and click the button again.';
       await chrome.tabs.create({
@@ -51,7 +51,7 @@ function friendlyError(e, tab) {
   const msg = (e && e.message) || String(e);
   const u = tab.url || '';
   if (u.startsWith('file:')) {
-    return 'To clean local files, open chrome://extensions, click Details on Print Anything Nice, and turn on "Allow access to file URLs".';
+    return 'To clean local files, open chrome://extensions, click Details on Read or Print Anything Nice, and turn on "Allow access to file URLs".';
   }
   if (/Cannot access|cannot be scripted|chrome:\/\/|extensions gallery|Missing host permission/i.test(msg) || !u) {
     return "Chrome doesn't let extensions read this page (for example chrome:// pages, the Chrome Web Store, or the built-in PDF viewer). Try it on a regular web page.";

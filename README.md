@@ -1,4 +1,4 @@
-# Print Anything Nice
+# Read or Print Anything Nice
 
 A free, open-source Chrome extension that turns any article into a clean,
 printable page (or PDF). It keeps the text, charts, graphs, tables and
@@ -19,18 +19,22 @@ your browser.
 3. Turn on **Developer mode** (top-right switch).
 4. Click **Load unpacked** and pick the downloaded folder (the one that contains
    `manifest.json`).
-5. Optional: click the puzzle-piece icon in the toolbar and pin **Print Anything Nice**.
+5. Optional: click the puzzle-piece icon in the toolbar and pin **Read or Print Anything Nice**.
 
 Works in Chrome and other Chromium browsers (Edge, Brave, Arc, Opera).
 
 ## Use
 
-1. On any article, click the **Print Anything Nice** button (or press **Alt+Shift+P**).
+1. On any article, click the **Read or Print Anything Nice** button (or press **Alt+Shift+P**).
    The page scrolls through quickly so that charts and pictures that only load
    when you scroll to them are included, then jumps back.
 2. A new tab opens with the cleaned version. There you can:
    - **Remove anything**: hover over a paragraph, picture, chart or table and
      click the red **×** (or press Delete). **Undo** (or Cmd/Ctrl+Z) brings it back.
+   - **Remove several at once**: click blocks to select them (click again to
+     unselect), or **Shift-click** to select everything between two blocks. Then
+     press **Delete** or click **Delete** in the bar at the bottom. One Undo
+     brings them all back; Esc clears the selection.
    - **Edit text**: tick *Edit text* and type straight into the page, including
      the title.
    - **A− / A+**: smaller or larger text.
@@ -44,6 +48,10 @@ Works in Chrome and other Chromium browsers (Edge, Brave, Arc, Opera).
 Don't want a picture or chart on paper? Hover over it and click the **×**:
 
 ![The print view with a bar chart outlined in red and a round × button in its corner for removing it.](docs/screenshots/remove.png)
+
+Or select several blocks and delete them together:
+
+![The print view with a paragraph, a heading and a chart outlined in teal, and a bar at the bottom reading "3 selected" with Delete and Clear buttons.](docs/screenshots/select.png)
 
 The printed page keeps the photo and charts at full size and never splits a
 chart or picture across two pages:
@@ -81,7 +89,7 @@ only on your computer and deleted automatically after 7 days.
 
 ## Paywalls
 
-Print Anything Nice is for tidying up pages you can already read. It does not
+Read or Print Anything Nice is for tidying up pages you can already read. It does not
 get around paywalls:
 
 - If a page is showing a subscription or sign-in prompt ("Subscribe to keep
@@ -95,7 +103,7 @@ still removed.
 
 ## Privacy
 
-Print Anything Nice only reads a page when you click its button (Chrome's `activeTab`
+Read or Print Anything Nice only reads a page when you click its button (Chrome's `activeTab`
 permission), never in the background. The cleaned copy is saved in the
 extension's local storage on your computer and deleted after 7 days. Nothing is
 sent anywhere. The print view loads the article's own pictures and chart embeds

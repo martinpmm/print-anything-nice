@@ -248,6 +248,48 @@ body.editing #content:focus-within, body.editing #doc-title:focus, body.editing 
 }
 #toast button:hover { background: rgba(255, 255, 255, 0.1); }
 
+/* selecting several blocks */
+body:not(.editing) #content { cursor: pointer; }
+#content .is-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  background-color: rgba(15, 118, 110, 0.08);
+  border-radius: 2px;
+}
+#select-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink);
+  color: #fff;
+  font: 14px/1 var(--ui);
+  padding: 8px 8px 8px 16px;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+}
+#sel-count { margin-right: 6px; font-variant-numeric: tabular-nums; }
+#select-bar button {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  padding: 8px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  transition: background-color 120ms ease, transform 80ms ease;
+}
+#select-bar button:hover { background: rgba(255, 255, 255, 0.2); }
+#select-bar button:active { transform: translateY(1px); }
+#select-bar button.danger { background: var(--danger); }
+#select-bar button.danger:hover { background: #9a3412; }
+#select-bar button:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+
 [hidden] { display: none !important; }
 
 @media (max-width: 720px) {
@@ -260,7 +302,8 @@ body.editing #content:focus-within, body.editing #doc-title:focus, body.editing 
 
 @media print {
   html, body { background: #fff; }
-  .no-print, #toolbar, #notice, #hover-box, #remove-btn, #toast { display: none !important; }
+  .no-print, #toolbar, #notice, #hover-box, #remove-btn, #toast, #select-bar { display: none !important; }
+  #content .is-selected { outline: none; background: none; }
   #page { max-width: none; margin: 0; padding: 0; box-shadow: none; }
   #doc-title { font-size: calc(26px * var(--scale)); }
   #content { font-size: calc(15px * var(--scale)); line-height: 1.5; }
