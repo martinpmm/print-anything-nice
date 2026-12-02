@@ -168,10 +168,8 @@
     });
 
     content.addEventListener('click', onContentClick);
-    // Shift-click selects a range of blocks, so stop it from extending a text selection.
-    content.addEventListener('mousedown', (e) => {
-      if (e.shiftKey && !document.body.classList.contains('editing')) e.preventDefault();
-    });
+    // Press and drag over blocks to select them all.
+    content.addEventListener('mousedown', onDragStart);
     $('sel-delete').addEventListener('click', removeSelected);
     $('sel-clear').addEventListener('click', clearSelection);
 
@@ -209,7 +207,9 @@
   }
 
   function isTyping(el) {
-    return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+    if (!el) return false;
+    if (el.tagName === 'INPUT') return !/^(checkbox|radio|button|submit|reset|range|color)$/i.test(el.type);
+    return el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName);
   }
 
   function onKey(e) {
@@ -263,6 +263,7 @@
   }
 
   function onMouseMove(e) {
+    if (drag?.active) return hideHover();
     if (e.target === removeBtn) return;
     const t = pickTarget(e.target.nodeType === 1 ? e.target : e.target.parentElement);
     if (t === target) return;
@@ -299,9 +300,11 @@
     if (document.body.classList.contains('editing')) return;
     const link = e.target.closest && e.target.closest('a[href]');
     if (link && (e.metaKey || e.ctrlKey)) return; // Cmd/Ctrl-click still opens links
-    const sel = window.getSelection();
-    if (e.shiftKey) sel?.removeAllRanges();
-    else if (sel && !sel.isCollapsed && content.contains(sel.anchorNode)) return; // user is selecting text
+    if (suppressClick) { // the mouse was dragged: the drag already selected
+      suppressClick = false;
+      e.preventDefault();
+      return;
+    }
     const t = pickTarget(e.target.nodeType === 1 ? e.target : e.target.parentElement);
     if (!t) return;
     e.preventDefault();
@@ -349,6 +352,111 @@
     if (i < 0 || j < 0) return toggleSelect(b);
     if (i > j) [i, j] = [j, i];
     for (const el of blocks.slice(i, j + 1)) select(el);
+  }
+
+  // ---------- press and drag to select ----------
+
+  // Hold the mouse button down on a block and move over others: every block
+  // from the first to the one under the pointer is selected. Starting on a
+  // block that's already selected unselects instead.
+  let drag = null;
+  let suppressClick = false;
+  const DRAG_START_PX = 6;
+  const EDGE_PX = 48;
+
+  function onDragStart(e) {
+    if (e.button !== 0 || document.body.classList.contains('editing')) return;
+    if ((e.metaKey || e.ctrlKey) && e.target.closest?.('a[href]')) return;
+    // Blocks are selected by dragging, so don't start a text selection or
+    // drag a picture/link out of the page.
+    e.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    // preventDefault also stops the click moving focus here, so take it off
+    // any toolbar control (keys like Delete then act on the page).
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    drag = {
+      x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
+      start: pickTarget(e.target.nodeType === 1 ? e.target : e.target.parentElement),
+      last: null, active: false, blocks: null, base: null, mode: 'select', raf: 0,
+    };
+    document.addEventListener('mousemove', onDragMove);
+    document.addEventListener('mouseup', onDragEnd);
+  }
+
+  function onDragMove(e) {
+    if (!drag) return;
+    if (!(e.buttons & 1)) return onDragEnd(); // button released outside the window
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    if (!drag.active) {
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_START_PX) return;
+      drag.active = true;
+      drag.blocks = allBlocks();
+      drag.base = new Set(selected);
+      if (drag.start && [...selected].some((s) => s === drag.start || s.contains(drag.start))) drag.mode = 'unselect';
+      document.body.classList.add('drag-selecting');
+      hideHover();
+      hideToast();
+      drag.raf = requestAnimationFrame(dragTick);
+    }
+    updateDragSelection();
+  }
+
+  // Scroll while the pointer is near the top or bottom edge, so a drag can
+  // cover more than one screen.
+  function dragTick() {
+    if (!drag?.active) return;
+    const top = ($('toolbar').offsetHeight || 0) + EDGE_PX;
+    const bottom = innerHeight - EDGE_PX;
+    let dy = 0;
+    if (drag.y < top) dy = -Math.ceil((top - drag.y) / 3);
+    else if (drag.y > bottom) dy = Math.ceil((drag.y - bottom) / 3);
+    if (dy) {
+      scrollBy(0, Math.max(-30, Math.min(30, dy)));
+      updateDragSelection();
+    }
+    drag.raf = requestAnimationFrame(dragTick);
+  }
+
+  function updateDragSelection() {
+    const under = document.elementFromPoint(
+      Math.min(Math.max(drag.x, 0), innerWidth - 1),
+      Math.min(Math.max(drag.y, 0), innerHeight - 1));
+    const cur = pickTarget(under);
+    if (cur) {
+      drag.last = cur;
+      if (!drag.start) drag.start = cur;
+    }
+    if (!drag.start || !drag.last) return;
+
+    const indexOf = (x) => drag.blocks.findIndex((c) => c === x || c.contains(x) || x.contains(c));
+    let i = indexOf(drag.start), j = indexOf(drag.last);
+    if (i < 0 || j < 0) return;
+    if (i > j) [i, j] = [j, i];
+
+    // Start again from what was selected before the drag, then apply the range.
+    for (const el of [...selected]) if (!drag.base.has(el)) unselect(el);
+    for (const el of drag.base) if (el.isConnected && !selected.has(el)) { selected.add(el); el.classList.add('is-selected'); }
+    for (const el of drag.blocks.slice(i, j + 1)) {
+      if (drag.mode === 'select') select(el);
+      else for (const s of [...selected]) if (s === el || s.contains(el) || el.contains(s)) unselect(s);
+    }
+    updateSelectBar();
+  }
+
+  function onDragEnd() {
+    document.removeEventListener('mousemove', onDragMove);
+    document.removeEventListener('mouseup', onDragEnd);
+    if (!drag) return;
+    cancelAnimationFrame(drag.raf);
+    if (drag.active) {
+      anchor = drag.last || drag.start;
+      document.body.classList.remove('drag-selecting');
+      // The click that follows this mouseup belongs to the drag.
+      suppressClick = true;
+      setTimeout(() => (suppressClick = false), 0);
+    }
+    drag = null;
   }
 
   function clearSelection() {

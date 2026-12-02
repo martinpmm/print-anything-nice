@@ -37,10 +37,13 @@ const shot = (name) => path.join(OUT, name + '.png');
     await reader.screenshot({ path: shot('remove') });
     await reader.mouse.move(5, 300);
 
-    // 3b. Several blocks selected, with the Delete bar.
-    await reader.locator('#content p').nth(2).click();
-    await reader.locator('#content h2').first().click();
-    await reader.locator('#content figure:has(svg)').first().click();
+    // 3b. Several blocks selected by dragging over them, with the Delete bar.
+    const from = await reader.locator('#content p').nth(2).boundingBox();
+    const to = await reader.locator('#content figure:has(svg)').first().boundingBox();
+    await reader.mouse.move(from.x + 40, from.y + from.height / 2);
+    await reader.mouse.down();
+    await reader.mouse.move(to.x + 40, to.y + to.height / 2, { steps: 15 });
+    await reader.mouse.up();
     await reader.mouse.move(5, 300);
     await reader.waitForTimeout(250);
     await reader.screenshot({ path: shot('select') });

@@ -250,6 +250,7 @@ body.editing #content:focus-within, body.editing #doc-title:focus, body.editing 
 
 /* selecting several blocks */
 body:not(.editing) #content { cursor: pointer; }
+body.drag-selecting, body.drag-selecting * { cursor: default !important; user-select: none; }
 #content .is-selected {
   outline: 2px solid var(--accent);
   outline-offset: 4px;

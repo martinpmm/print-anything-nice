@@ -122,6 +122,32 @@ function check(name, ok, detail = '') {
     await reader.keyboard.press('Escape');
     check('Esc clears the selection', (await selCount()) === '' && (await reader.locator('#content .is-selected').count()) === 0);
 
+    // Press and drag over blocks to select them all.
+    const centre = async (loc) => { const b = await loc.boundingBox(); return [b.x + Math.min(40, b.width / 2), b.y + b.height / 2]; };
+    const dragOver = async (from, to) => {
+      await from.scrollIntoViewIfNeeded();
+      const [x0, y0] = await centre(from);
+      const [x1, y1] = await centre(to);
+      await reader.mouse.move(x0, y0);
+      await reader.mouse.down();
+      await reader.mouse.move(x1, y1, { steps: 12 });
+      await reader.mouse.up();
+      await reader.waitForTimeout(100);
+    };
+    await dragOver(p(0), p(3));
+    const dragged = parseInt(await selCount(), 10) || 0;
+    check('dragging selects every block it passes over', dragged >= 4, await selCount());
+    check('releasing after a drag keeps the selection', (await p(0).evaluate((el) => el.closest('.is-selected') !== null)));
+    check('dragging does not select text', await reader.evaluate(() => window.getSelection().isCollapsed));
+    await dragOver(p(1), p(2));
+    check('dragging from a selected block unselects', (parseInt(await selCount(), 10) || 0) === dragged - 2, await selCount());
+    const selParas = await reader.evaluate(() => [...document.querySelectorAll('#content p')].filter((el) => el.closest('.is-selected')).length);
+    await reader.keyboard.press('Delete');
+    check('Delete removes the dragged selection', selParas > 0 && (await paras()) === P0 - selParas, `paras=${await paras()} selParas=${selParas}`);
+    await reader.click('#btn-undo');
+    check('Undo restores the dragged blocks', (await paras()) === P0, `paras=${await paras()}`);
+    await reader.keyboard.press('Escape');
+
     // A saved copy never contains the selection highlight.
     await p(0).click();
     const pbox = await p(2).boundingBox();

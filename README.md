@@ -31,10 +31,14 @@ Works in Chrome and other Chromium browsers (Edge, Brave, Arc, Opera).
 2. A new tab opens with the cleaned version. There you can:
    - **Remove anything**: hover over a paragraph, picture, chart or table and
      click the red **×** (or press Delete). **Undo** (or Cmd/Ctrl+Z) brings it back.
-   - **Remove several at once**: click blocks to select them (click again to
-     unselect), or **Shift-click** to select everything between two blocks. Then
-     press **Delete** or click **Delete** in the bar at the bottom. One Undo
-     brings them all back; Esc clears the selection.
+   - **Remove several at once**: press the mouse button on a block and drag
+     over the others to select them all (the page scrolls when you reach the
+     edge). You can also click blocks one by one (click again to unselect) or
+     **Shift-click** to select everything between two blocks. Dragging from a
+     block that's already selected unselects instead. Then press **Delete** or
+     click **Delete** in the bar at the bottom. One Undo brings them all back;
+     Esc clears the selection.
+   - **Copy text**: tick *Edit text* first; outside it, dragging selects blocks.
    - **Edit text**: tick *Edit text* and type straight into the page, including
      the title.
    - **A− / A+**: smaller or larger text.
@@ -49,9 +53,9 @@ Don't want a picture or chart on paper? Hover over it and click the **×**:
 
 ![The print view with a bar chart outlined in red and a round × button in its corner for removing it.](docs/screenshots/remove.png)
 
-Or select several blocks and delete them together:
+Or drag over several blocks to select them and delete them together:
 
-![The print view with a paragraph, a heading and a chart outlined in teal, and a bar at the bottom reading "3 selected" with Delete and Clear buttons.](docs/screenshots/select.png)
+![The print view after dragging from a paragraph down to a chart: two paragraphs, a heading and the chart are outlined in teal, and a bar at the bottom reads "4 selected" with Delete and Clear buttons.](docs/screenshots/select.png)
 
 The printed page keeps the photo and charts at full size and never splits a
 chart or picture across two pages:
