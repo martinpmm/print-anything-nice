@@ -2,23 +2,64 @@
 <title>Global Solar Capacity Doubled in Three Years | The Daily Planet</title>
 <meta property="og:title" content="Global Solar Capacity Doubled in Three Years">
 <meta property="og:site_name" content="The Daily Planet">
+<link rel="canonical" href="https://dailyplanet.example/climate/2026/11/global-solar-capacity-doubled">
 <meta name="author" content="Jane Rivera">
 <meta property="article:published_time" content="2026-11-20T09:00:00Z">
 <style>
- body{font-family:sans-serif;margin:0}
- .site-header{display:flex;gap:20px;padding:10px;background:#222;color:#fff}
- .site-header a{color:#fff}
- .layout{display:flex}
+ body{font-family:Helvetica,Arial,sans-serif;margin:0;background:#f1f1f1;color:#222}
+ .top-ad{background:#fff;text-align:center;padding:10px 0;border-bottom:1px solid #ddd}
+ .top-ad small{display:block;font-size:10px;color:#999;letter-spacing:.12em;margin-bottom:4px}
+ .ad-box{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;letter-spacing:.02em;
+   background:linear-gradient(90deg,#ff3d6e,#ff9a3d);border-radius:4px}
+ .top-ad .ad-box{width:728px;height:90px;font-size:26px}
+ .site-header{display:flex;align-items:center;gap:32px;padding:14px 32px;background:#111;color:#fff}
+ .site-header nav a{color:#ddd;margin-right:20px;text-decoration:none;font-weight:600;font-size:15px}
+ .layout{display:flex;gap:24px;max-width:1180px;margin:20px auto;padding:0 20px;align-items:flex-start}
+ .main-col{flex:1;min-width:0}
+ .story{background:#fff;padding:28px 40px}
+ .story h1{font-size:40px;line-height:1.1;margin:0 0 12px;font-family:Georgia,serif}
+ .dek{font-size:20px;color:#555;margin:0}
+ .byline{color:#888;font-size:14px;margin:14px 0 10px}
+ .share-bar{background:#fff;padding:8px 0}
+ .share-bar a{display:inline-block;background:#1877f2;color:#fff;padding:6px 12px;border-radius:4px;margin-right:6px;font-size:13px;text-decoration:none}
+ .hero{margin:16px 0}.hero img{width:100%;height:auto;display:block}
+ figcaption{font-size:13px;color:#777;margin-top:6px}
+ .article-body p{font-size:18px;line-height:1.6;font-family:Georgia,serif}
+ .ad-slot{background:#fafafa;border:1px solid #eee;text-align:center;padding:12px;margin:24px 0}
+ .ad-label{font-size:11px;color:#999;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px!important;font-family:Helvetica,Arial,sans-serif!important}
+ .ad-slot .ad-box{width:300px;height:250px;font-size:28px;background:linear-gradient(135deg,#6a11cb,#2575fc);flex-direction:column}
  .chart .bar{fill:#e4572e}
  .chart .axis text{fill:#555;font-size:12px}
  .chart .label{font-weight:bold}
- .cookie{position:fixed;bottom:0;left:0;right:0;background:#000;color:#fff;padding:20px}
+ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px}
+ .newsletter-signup{background:#fff4d6;border:2px solid #f0c040;padding:18px;border-radius:8px;margin:24px 0}
+ .newsletter-signup h3{margin:0 0 6px}
+ .newsletter-signup button{background:#111;color:#fff;border:0;padding:8px 14px;border-radius:4px}
+ .story-footer .tags a{display:inline-block;background:#eee;padding:4px 10px;border-radius:12px;margin-right:6px;color:#333;font-size:13px;text-decoration:none}
+ .related-stories{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;background:#fff;padding:20px 40px;margin-top:20px}
+ .related-stories h3{grid-column:1/-1;margin:0}
+ .related-stories a{color:#222;text-decoration:none;font-weight:600;font-size:15px}
+ .related-stories img{width:100%;height:auto;display:block;margin-bottom:6px}
+ #comments{background:#fff;padding:20px 40px;margin-top:20px}
+ .sidebar{width:300px;flex-shrink:0}
+ .sidebar>*{background:#fff;padding:16px;margin:0 0 16px}
+ .sidebar .ad-box{width:268px;height:400px;font-size:30px;flex-direction:column;background:linear-gradient(160deg,#00b09b,#96c93d)}
+ .site-footer{background:#111;color:#aaa;padding:30px;text-align:center}.site-footer a{color:#ccc;margin:0 8px}
+ .cookie{position:fixed;bottom:0;left:0;right:0;background:#111;color:#fff;padding:18px 32px;display:flex;justify-content:space-between;align-items:center;font-size:15px;z-index:9}
+ .cookie button{background:#2ecc71;border:0;padding:10px 18px;font-weight:700;border-radius:4px}
+ .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+ .modal{position:fixed;top:170px;left:50%;transform:translateX(-50%);width:420px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.4);padding:28px;border-radius:12px;z-index:11;text-align:center}
+ .modal h2{margin:0 0 8px;font-size:26px}.modal p{color:#555}
+ .modal button{background:#e63946;color:#fff;border:0;padding:12px 22px;font-size:16px;font-weight:700;border-radius:6px}
  .sr{display:none}
  .sticky-share{position:sticky;top:0}
 </style></head><body>
+<div class="top-ad"><small>ADVERTISEMENT</small><div class="ad-box">50% OFF ALL SNEAKERS · SHOP NOW</div></div>
 <header class="site-header"><svg width="120" height="30"><rect width="120" height="30" fill="#fc0"/></svg>
  <nav><a href="/">Home</a><a href="/world">World</a><a href="/climate">Climate</a><a href="/tech">Tech</a></nav></header>
 <div class="cookie" id="cookie-banner">We use cookies to improve your experience. <button>Accept all</button></div>
+<div class="modal-backdrop"></div>
+<div class="modal" role="dialog"><h2>Get the Daily Planet app</h2><p>Breaking news alerts, offline reading and more.</p><button>Open in app</button></div>
 <div class="layout">
 <main class="main-col">
  <article class="story">
@@ -28,11 +69,11 @@
    <div class="byline">By Jane Rivera · Nov 20, 2026</div>
    <div class="share-bar sticky-share"><a href="#">Facebook</a> <a href="#">X</a> <a href="#">Email</a> <a href="#">Copy link</a></div>
   </header>
-  <figure class="hero"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="photo.png" alt="Solar farm" width="800" height="450"><figcaption>A solar farm in Rajasthan. Photo: Example Agency</figcaption></figure>
+  <figure class="hero"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="photo.png" alt="Solar farm" width="1200" height="675"><figcaption>A solar farm in Rajasthan. Photo: Example Agency</figcaption></figure>
   <div class="article-body">
    <p>Solar power has become the fastest-growing source of electricity in history, with global installed capacity more than doubling between 2023 and 2026, according to figures released on Thursday by the International Energy Observatory.</p>
    <p>The surge was driven by falling panel prices, which dropped by nearly half over the same period, and by new policies in China, India, the European Union and the United States that made rooftop and utility-scale projects cheaper to finance.</p>
-   <div class="ad-slot"><p class="ad-label">Advertisement</p><img src="ad.png" width="300" height="250"></div>
+   <div class="ad-slot"><p class="ad-label">Advertisement</p><div class="ad-box">Fly to Lisbon<br>from $99</div></div>
    <h2>Where the growth came from</h2>
    <p>China alone accounted for more than half of all new installations, adding more panels in 2025 than the rest of the world combined. India, Brazil and South Africa also posted record years, while growth in Europe slowed slightly from its 2023 peak.</p>
    <figure class="chart-figure">
@@ -62,10 +103,13 @@
   <a href="/a3"><img src="thumb.png" width="200" height="120">The battery race, explained</a></section>
  <div id="comments"><h3>Comments (312)</h3><p>Great article, thanks for writing this, really interesting stuff about panels.</p></div>
 </main>
-<aside class="sidebar"><h3>Most popular</h3><ol><li><a href="/p1">Celebrity buys island</a></li><li><a href="/p2">Ten tips for sleep</a></li></ol><img src="ad.png" width="300" height="250"></aside>
+<aside class="sidebar"><h3>Most popular</h3><ol><li><a href="/p1">Celebrity buys island</a></li><li><a href="/p2">Ten tips for sleep</a></li></ol><div class="ad-box">HOLIDAY SALE<br>Up to 70% off</div></aside>
 </div>
 <footer class="site-footer"><a href="/about">About</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> © 2026 The Daily Planet</footer>
 <script>
+ // lazy-loader, like most news sites use
+ new IntersectionObserver((es, io) => es.forEach((e) => { if (e.isIntersecting && e.target.dataset.src) { e.target.src = e.target.dataset.src; io.unobserve(e.target); } }))
+   .observe(document.querySelector('img[data-src]'));
  const c=document.getElementById('cv').getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,600,250);
  const v=[40,70,120,180];v.forEach((h,i)=>{c.fillStyle='#2e86ab';c.fillRect(60+i*130,230-h,80,h);});
  c.fillStyle='#000';c.font='16px sans-serif';c.fillText('Battery storage, GWh (canvas chart)',150,24);

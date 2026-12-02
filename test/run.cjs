@@ -8,12 +8,10 @@
 // Optional: npm test -- https://example.com/some-article  (clean a real page
 // and save a screenshot + PDF to test/output/ instead of running assertions)
 
-const { chromium } = require('playwright');
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { serveFixture, launchWithExtension, openAndClean } = require('./helpers.cjs');
 
-const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(__dirname, 'output');
 const targetUrl = process.argv[2];
 
@@ -23,67 +21,15 @@ function check(name, ok, detail = '') {
   if (!ok) failures++;
 }
 
-function serveFixture() {
-  const dir = path.join(__dirname, 'fixture');
-  const types = { '.html': 'text/html', '.png': 'image/png' };
-  const server = http.createServer((req, res) => {
-    const file = path.join(dir, path.normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^([/\\])+/, ''));
-    if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-      res.writeHead(404); return res.end();
-    }
-    res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
-  });
-  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
-}
-
-// Copy of the extension with host access, so the test can run it without a
-// real toolbar click (activeTab is only granted by a user gesture).
-function prepareExtension() {
-  const ext = path.join(__dirname, '.ext');
-  fs.rmSync(ext, { recursive: true, force: true });
-  fs.mkdirSync(ext, { recursive: true });
-  for (const f of fs.readdirSync(ROOT)) {
-    if (['test', 'node_modules', '.git'].includes(f)) continue;
-    fs.cpSync(path.join(ROOT, f), path.join(ext, f), { recursive: true });
-  }
-  const m = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json')));
-  m.host_permissions = ['<all_urls>'];
-  fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(m));
-  return ext;
-}
-
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const server = targetUrl ? null : await serveFixture();
   const url = targetUrl || `http://127.0.0.1:${server.address().port}/article.html`;
-  const ext = prepareExtension();
-  const profile = path.join(__dirname, '.profile');
-  fs.rmSync(profile, { recursive: true, force: true });
-
-  const ctx = await chromium.launchPersistentContext(profile, {
-    headless: true,
-    executablePath: process.env.CHROME_PATH || undefined,
-    viewport: { width: 1280, height: 900 },
-    args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
-  });
+  const { ctx, sw } = await launchWithExtension();
 
   try {
-    const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'));
-    const page = await ctx.newPage();
-    await page.goto(url, { waitUntil: 'load', timeout: 45000 });
-    await page.waitForTimeout(1500);
-
-    const readerPromise = ctx.waitForEvent('page');
-    await sw.evaluate(async (u) => {
-      const tabs = await chrome.tabs.query({});
-      const tab = tabs.find((t) => t.url && t.url.split('#')[0] === u.split('#')[0]);
-      await cleanTab(tab); // eslint-disable-line no-undef
-    }, page.url());
-    const reader = await readerPromise;
+    const { reader } = await openAndClean(ctx, sw, url);
     reader.on('pageerror', (e) => check('no script errors in print view', false, e.message));
-    await reader.waitForLoadState('load');
-    await reader.waitForTimeout(1500);
 
     const name = targetUrl ? new URL(targetUrl).hostname : 'fixture';
     if (targetUrl) {
@@ -119,7 +65,8 @@ function prepareExtension() {
     check('table kept', r.tables === 1, `tables=${r.tables}`);
     check('no broken images', r.broken === 0, `broken=${r.broken}`);
     for (const junk of ['Advertisement', 'Accept all', 'We use cookies', 'Get the Climate Brief', 'Wind farms hit record',
-      'Comments (312)', 'Most popular', 'Celebrity buys island', 'Copy link', 'Opens in a new window', 'Privacy', 'By Jane Rivera ·']) {
+      'Comments (312)', 'Most popular', 'Celebrity buys island', 'Copy link', 'Opens in a new window', 'Privacy', 'By Jane Rivera ·',
+      '50% OFF ALL SNEAKERS', 'Get the Daily Planet app', 'Fly to Lisbon', 'HOLIDAY SALE']) {
       check(`removed: "${junk}"`, !r.text.includes(junk));
     }
 
@@ -150,6 +97,18 @@ function prepareExtension() {
 
     await reader.screenshot({ path: path.join(OUT, 'fixture.png'), fullPage: true });
     await reader.pdf({ path: path.join(OUT, 'fixture.pdf'), format: 'A4', printBackground: true });
+
+    // Paywalls are respected: a page showing a subscription prompt is left
+    // alone and the reader is told to sign in or subscribe instead.
+    const paywalled = url.replace('article.html', 'paywalled.html');
+    const { reader: gate } = await openAndClean(ctx, sw, paywalled);
+    const g = await gate.evaluate(() => ({
+      notice: document.getElementById('notice').textContent,
+      content: document.getElementById('content').textContent.trim(),
+      headerHidden: document.getElementById('doc-header').hidden,
+    }));
+    check('paywalled page: explains it respects paywalls', /subscription or sign-in prompt/.test(g.notice) && /doesn't get around paywalls/.test(g.notice), g.notice);
+    check('paywalled page: no article content extracted', g.content === '' && g.headerHidden, g.content.slice(0, 80));
   } finally {
     await ctx.close();
     if (server) server.close();

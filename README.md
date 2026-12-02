@@ -1,4 +1,4 @@
-# PDFtoPrint
+# Print Anything Nice
 
 A free, open-source Chrome extension that turns any article into a clean,
 printable page (or PDF). It keeps the text, charts, graphs, tables and
@@ -9,6 +9,8 @@ remove anything it missed with one click, or edit the text.
 No account, no tracking, no network requests of its own: everything happens in
 your browser.
 
+![Before: a news article buried in ads, an app popup and a cookie banner. After: the same article as a clean page with only the headline, text and photo.](docs/screenshots/before-after.png)
+
 ## Install (takes a minute)
 
 1. Download this project: click **Code → Download ZIP** on GitHub and unzip it,
@@ -17,13 +19,13 @@ your browser.
 3. Turn on **Developer mode** (top-right switch).
 4. Click **Load unpacked** and pick the downloaded folder (the one that contains
    `manifest.json`).
-5. Optional: click the puzzle-piece icon in the toolbar and pin **PDFtoPrint**.
+5. Optional: click the puzzle-piece icon in the toolbar and pin **Print Anything Nice**.
 
 Works in Chrome and other Chromium browsers (Edge, Brave, Arc, Opera).
 
 ## Use
 
-1. On any article, click the **PDFtoPrint** button (or press **Alt+Shift+P**).
+1. On any article, click the **Print Anything Nice** button (or press **Alt+Shift+P**).
    The page scrolls through quickly so that charts and pictures that only load
    when you scroll to them are included, then jumps back.
 2. A new tab opens with the cleaned version. There you can:
@@ -38,6 +40,17 @@ Works in Chrome and other Chromium browsers (Edge, Brave, Arc, Opera).
    - **Reset**: go back to the page as it was first cleaned.
 3. Click **Print / Save PDF**. In Chrome's print dialog choose your printer, or
    "Save as PDF".
+
+Don't want a picture or chart on paper? Hover over it and click the **×**:
+
+![The print view with a bar chart outlined in red and a round × button in its corner for removing it.](docs/screenshots/remove.png)
+
+The printed page keeps the photo and charts at full size and never splits a
+chart or picture across two pages:
+
+<p align="center">
+  <img src="docs/screenshots/printed-page.png" width="520" alt="A printed A4 page: site name and link, headline, byline, dates, the article photo with its caption, and the first paragraphs of text.">
+</p>
 
 Your removals and edits are kept if you reload the tab. Cleaned copies are stored
 only on your computer and deleted automatically after 7 days.
@@ -61,15 +74,28 @@ only on your computer and deleted automatically after 7 days.
   or its built-in PDF viewer.
 - Local files (`file://`) need "Allow access to file URLs" turned on in the
   extension's Details page.
-- Paywalled text that isn't on the page can't be printed.
 - Videos can't be printed; a video's still image is kept when the site
   provides one.
 - Some interactive charts built from plain HTML boxes (not SVG/canvas/an embed)
   may lose their layout. Remove them with × if they look wrong.
 
+## Paywalls
+
+Print Anything Nice is for tidying up pages you can already read. It does not
+get around paywalls:
+
+- If a page is showing a subscription or sign-in prompt ("Subscribe to keep
+  reading", "Already a subscriber? Sign in"), the extension leaves the page
+  alone and asks you to sign in or subscribe on the site first.
+- It never reveals text a site has hidden. Only what's visible on the page is
+  kept.
+
+Other clutter (cookie banners, ads, "get our app" popups, newsletter boxes) is
+still removed.
+
 ## Privacy
 
-PDFtoPrint only reads a page when you click its button (Chrome's `activeTab`
+Print Anything Nice only reads a page when you click its button (Chrome's `activeTab`
 permission), never in the background. The cleaned copy is saved in the
 extension's local storage on your computer and deleted after 7 days. Nothing is
 sent anywhere. The print view loads the article's own pictures and chart embeds
@@ -100,6 +126,12 @@ to `test/output/`:
 
 ```bash
 npm test -- https://en.wikipedia.org/wiki/Solar_power
+```
+
+Regenerate the screenshots in `docs/screenshots/` after changing the look:
+
+```bash
+npm run screenshots
 ```
 
 Build a zip for the Chrome Web Store with `npm run zip`.

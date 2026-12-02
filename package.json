@@ -1,12 +1,13 @@
 {
-  "name": "pdftoprint",
+  "name": "print-anything-nice",
   "version": "1.0.0",
   "private": true,
   "description": "Chrome extension that turns any article into a clean, printable page, keeping the text, charts, tables and images and removing ads and clutter.",
   "license": "MIT",
   "scripts": {
     "test": "node test/run.cjs",
-    "zip": "zip -r pdftoprint.zip manifest.json background.js extractor.js shared.js reader.html reader.css reader.js icons LICENSE"
+    "screenshots": "node test/screenshots.cjs",
+    "zip": "zip -r print-anything-nice.zip manifest.json background.js extractor.js shared.js reader.html reader.css reader.js icons LICENSE"
   },
   "devDependencies": {
     "playwright": "^1.50.0"

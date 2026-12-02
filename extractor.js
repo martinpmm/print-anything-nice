@@ -1,4 +1,4 @@
-// PDFtoPrint — article extractor.
+// Print Anything Nice — article extractor.
 // Injected into the page on demand. Finds the main article, keeps text,
 // headings, figures, charts (SVG, canvas, known chart embeds), tables and
 // images, and strips ads, navigation, share bars, popups and other clutter.
@@ -14,7 +14,7 @@
   const VISUAL_SEL = 'img,picture,svg,canvas,iframe,video,table,math';
 
   // Long, distinctive words: match anywhere in class/id.
-  const NEG_LOOSE = /advert|sponsor|promo(?!te)|newsletter|subscri|outbrain|taboola|zergnet|related|recommend|sidebar|social|share|sharing|comments?(?:[-_\s]|$)|disqus|cookie|consent|gdpr|popup|modal|paywall|breadcrumb|masthead|navbar|menu|footer|widget|trending|most-?popular|mostread|read-?next|up-?next|more-?stories|more-?from|signup|sign-up|toolbar|skip-?link|tooltip|jump-?link|author-?bio|byline-?share|follow-?us|print-?hide|hidden-?print|no-?print|noprint|edit-?section|navbox|catlinks|jump-?link|player-?styl|video-?player|media-?player|player-?(wrapper|container|play)|jw-?player|brightcove|vjs-|video-?(block|wrapper|container|embed)|portrait-?video/i;
+  const NEG_LOOSE = /advert|sponsor|promo(?!te)|newsletter|subscri|outbrain|taboola|zergnet|related|recommend|sidebar|social|share|sharing|comments?(?:[-_\s]|$)|disqus|cookie|consent|gdpr|popup|modal|breadcrumb|masthead|navbar|menu|footer|widget|trending|most-?popular|mostread|read-?next|up-?next|more-?stories|more-?from|signup|sign-up|toolbar|skip-?link|tooltip|jump-?link|author-?bio|byline-?share|follow-?us|print-?hide|hidden-?print|no-?print|noprint|edit-?section|navbox|catlinks|jump-?link|player-?styl|video-?player|media-?player|player-?(wrapper|container|play)|jw-?player|brightcove|vjs-|video-?(block|wrapper|container|embed)|portrait-?video/i;
   // Short words: only as whole tokens (so "ad" doesn't hit "header", "load"…).
   const NEG_TOKEN = /(^|[\s_-])(ad|ads|adv|advert|dfp|gpt|nav|tags?|tagline|sr-only|visually-?hidden|screen-reader-text|offscreen)([\s_-]|$)/i;
   const NEG_CAMEL = /(^|\s)ad(Slot|Unit|Container|Wrapper|Box|Label|Banner|vert)/;
@@ -617,6 +617,76 @@
     return { title: title.trim(), byline, published, siteName };
   }
 
+  // The link printed at the top: the page's canonical URL when it declares a
+  // sensible one (no tracking parameters), otherwise the address bar URL.
+  function cleanUrl() {
+    const c = document.querySelector('link[rel="canonical"]')?.getAttribute('href') || meta('meta[property="og:url"]');
+    try {
+      const u = new URL(c, location.href);
+      const onlyRoot = u.pathname === '/' && location.pathname !== '/';
+      if (/^https?:$/.test(u.protocol) && !onlyRoot) return u.href;
+    } catch { /* fall through */ }
+    return location.href;
+  }
+
+  // ---------- paywalls ----------
+  // This extension does not get around paywalls. If the page is showing a
+  // subscription or sign-in prompt, we leave the page alone and tell the
+  // reader to sign in or subscribe first. (Text a paywall hides is never
+  // revealed either: only what's visible on the page is ever kept.)
+
+  const GATE_CLASS = /paywall|pay-wall|regwall|reg-wall|subscription-?(wall|gate|modal|prompt|overlay)|subscriber-?only|premium-?(wall|gate|content-?gate)|meter-?(wall|gate)|tp-modal|tp-backdrop|tp-container-inner|piano-?(modal|offer|inline)|poool|laterpay|article-?gate|content-?gate|access-?wall|login-?wall|signin-?wall|sign-?in-?wall/i;
+  // Phrases that only appear in a subscription / sign-in gate.
+  const GATE_STRONG = /\b(subscribe|subscription|subscriber)\b.{0,60}\b(to (continue|keep) reading|to read (the|this)|to unlock)|\b(sign|log) in to (continue|keep) reading|\bcreate a free account to (continue|keep reading|read)|\bunlock (this|the full) (article|story)|\bthis (article|story|content) is (for|only available to) (subscribers|members)/i;
+  // Phrases that also show up in ordinary headers and menus: only count them
+  // inside a popup / overlay or an element the site labels as a paywall.
+  const GATE_WEAK = /\balready (a |an )?(subscriber|member)\b|\bstart your free trial\b|\bfor (full|unlimited) access\b|(\$|€|£)\s?\d+(?:[.,]\d\d)?\s*(?:a|per|\/)\s*(?:week|month|wk|mo)\b.{0,200}subscri|subscri.{0,200}(\$|€|£)\s?\d+(?:[.,]\d\d)?\s*(?:a|per|\/)\s*(?:week|month|wk|mo)\b/i;
+
+  function isShown(el) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.05;
+  }
+  // A popup that sits over the page (not a thin promo bar or sticky header).
+  const isOverlay = (el) => {
+    const dialog = el.tagName === 'DIALOG' || el.getAttribute('role') === 'dialog' || el.getAttribute('aria-modal') === 'true';
+    if (!dialog && getComputedStyle(el).position !== 'fixed') return false;
+    const r = el.getBoundingClientRect();
+    return r.height >= 150 && r.width >= 250;
+  };
+
+  // Returns the visible subscription / sign-in prompt, or null.
+  function findSubscriptionGate() {
+    const body = document.body.textContent || '';
+    if (!GATE_STRONG.test(body) && !GATE_WEAK.test(body)) return null; // fast path: most pages
+
+    // Start from each visible text node that could belong to a prompt and
+    // climb a few levels looking for the prompt box around it.
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const seen = new Set();
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const t = n.textContent;
+      if (!t || t.trim().length < 4 || !/subscri|sign in|log in|free account|unlock|trial|member|access/i.test(t)) continue;
+      let el = n.parentElement;
+      if (!el || el.closest('script,style,noscript,template') || !isShown(el)) continue;
+      for (let i = 0; i < 8 && el && el !== document.body; i++, el = el.parentElement) {
+        if (seen.has(el)) break;
+        seen.add(el);
+        const tx = text(el);
+        if (tx.length > 1500) break;
+        const strong = GATE_STRONG.test(tx);
+        const weak = strong || GATE_WEAK.test(tx);
+        if (!weak) continue;
+        const labelled = isOverlay(el) || GATE_CLASS.test(classId(el));
+        // A popup / paywall box with gate wording, or a short inline prompt
+        // ("Subscribe to keep reading" + button) with unmistakable wording.
+        if (labelled || (strong && tx.length < 800 && el.querySelector('button,a'))) return el;
+      }
+    }
+    return null;
+  }
+
   // ---------- main ----------
 
   // Scroll through the page once so lazy images and charts that only render
@@ -663,6 +733,7 @@
     let pre;
     try {
       await wakeLazyContent();
+      if (findSubscriptionGate()) return { blocked: 'subscription' };
       const ld = jsonLd();
       const info = metadata(ld);
 
@@ -726,7 +797,7 @@
       const visuals = content.querySelectorAll('img,svg,iframe,table').length;
       return {
         ...info,
-        url: location.href,
+        url: cleanUrl(),
         lang: document.documentElement.lang || '',
         dir: document.documentElement.dir || '',
         html: content.innerHTML,

@@ -1,4 +1,4 @@
-# Contributing to PDFtoPrint
+# Contributing to Print Anything Nice
 
 Thanks for helping! The most useful contributions are fixes for specific
 websites where the cleanup goes wrong.
@@ -50,5 +50,7 @@ Open an issue with:
 
 - Keep it dependency-free and build-free for the extension itself.
 - Don't add network requests, analytics or new permissions.
+- Respect paywalls: no changes that remove subscription or sign-in prompts or
+  reveal text a site has hidden. Pull requests that do will be closed.
 - Prefer general rules over one-site hacks; when a site-specific rule is needed
   (like the Our World in Data chart images), keep it small and comment why.

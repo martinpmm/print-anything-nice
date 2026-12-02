@@ -1,4 +1,4 @@
-// PDFtoPrint — the editable print view.
+// Print Anything Nice — the editable print view.
 (() => {
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
@@ -29,11 +29,11 @@
     applySettings();
 
     const err = params.get('error');
-    if (err) return fatal(err);
+    if (err) return fatal(err, params.get('info') === '1');
 
     doc = (await store.local.get(KEY))[KEY];
     if (!doc) {
-      return fatal('This cleaned copy is no longer available. Go back to the original page and click the PDFtoPrint button again.');
+      return fatal('This cleaned copy is no longer available. Go back to the original page and click the Print Anything Nice button again.');
     }
     render();
     wire();
@@ -53,7 +53,7 @@
 
     const title = ed.title ?? doc.title ?? '';
     titleEl.textContent = title;
-    document.title = title || 'PDFtoPrint';
+    document.title = title || 'Print Anything Nice';
     bylineEl.textContent = ed.byline ?? (doc.byline ? 'By ' + doc.byline : '');
 
     const dates = [];
@@ -109,14 +109,14 @@
     return frag;
   }
 
-  function fatal(msg) {
+  function fatal(msg, info = false) {
     $('doc-header').hidden = true;
     const n = $('notice');
     n.textContent = msg;
-    n.className = 'fatal';
+    n.className = info ? 'fatal info' : 'fatal';
     n.hidden = false;
     document.querySelectorAll('#toolbar button, #toolbar input').forEach((el) => (el.disabled = true));
-    document.title = 'PDFtoPrint';
+    document.title = 'Print Anything Nice';
   }
 
   // ---------- settings ----------
@@ -323,7 +323,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       doc.edited = { html: content.innerHTML, title: titleEl.textContent, byline: bylineEl.textContent };
-      document.title = titleEl.textContent || 'PDFtoPrint';
+      document.title = titleEl.textContent || 'Print Anything Nice';
       store.local.set({ [KEY]: doc });
     }, 400);
   }

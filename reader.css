@@ -92,6 +92,7 @@ body {
   margin: -24px 0 28px;
 }
 #notice.fatal { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; margin: 0; font-size: 15px; }
+#notice.fatal.info { background: #f0fdfa; border-color: #99f6e4; color: #134e4a; }
 
 #doc-header { margin-bottom: 1.6em; }
 .source { font: 12.5px/1.45 var(--ui); color: var(--muted); }
